@@ -21,8 +21,75 @@ This repository provides a simulation-ready URDF model of the Adeept 5-DOF Robot
 - **Simulation Optimized**: Includes simplified collision boxes and realistic inertial properties for Isaac Gym.
 - **Mimic Joint Support**: Pre-configured mimic tags for parallel gripper control.
 
+## 📥 Loading the Model
+
+Clone the repository first:
+
+```bash
+git clone https://github.com/naldori/adeept-arm-urdf.git
+```
+
+The URDF refers to its meshes as `package://meshes/<name>.stl`, and the files are in `resources/meshes/`, so `resources/` is the root directory a loader needs. Units are metres; no scale factor is needed.
+
+The model has six revolute joints: `joint1` to `joint4` for the arm, and `joint_gripper_left` and `joint_gripper_right` for the two fingers. The base link is `link1`.
+
+### Isaac Gym
+
+Pass `resources` as the asset root and the URDF path relative to it:
+
+```python
+from isaacgym import gymapi
+
+gym = gymapi.acquire_gym()
+sim = gym.create_sim(0, 0, gymapi.SIM_PHYSX, gymapi.SimParams())
+
+asset_root = "adeept-arm-urdf/resources"
+asset_file = "urdf/arm.urdf"
+
+asset_options = gymapi.AssetOptions()
+asset_options.fix_base_link = True  # keep link1 fixed to the world
+
+arm_asset = gym.load_asset(sim, asset_root, asset_file, asset_options)
+```
+
+If Isaac Gym reports that it cannot resolve a mesh file, use the copy with relative mesh paths described under [Other loaders](#other-loaders).
+
+### PyBullet
+
+PyBullet finds the meshes from the location of the URDF, so the file can be loaded directly:
+
+```python
+import pybullet as p
+
+p.connect(p.DIRECT)  # or p.GUI for a window
+arm = p.loadURDF("adeept-arm-urdf/resources/urdf/arm.urdf", useFixedBase=True)
+```
+
+### Other loaders
+
+Loaders that read `package://` strictly as a ROS package name report that the meshes cannot be found, because `meshes` is not a ROS package. Either map the prefix to the `resources` directory, as in this [yourdfpy](https://github.com/clemense/yourdfpy) example:
+
+```python
+import yourdfpy
+
+root = "adeept-arm-urdf/resources"
+robot = yourdfpy.URDF.load(
+    f"{root}/urdf/arm.urdf",
+    filename_handler=lambda fname: fname.replace("package://", f"{root}/"),
+)
+```
+
+or, from the repository root, write a copy of the URDF whose mesh paths are relative to the URDF file:
+
+```bash
+sed 's#package://meshes/#../meshes/#g' resources/urdf/arm.urdf > resources/urdf/arm_relative.urdf
+```
+
 ## 📜 Disclaimer
 This data is not an official release from Adeept and has been developed independently for personal educational and simulation purposes. The creator is not responsible for any issues arising from the use of this data in hardware or software environments.
 
 ## 🤝 Attribution
 This project is based on the [Adeept 5-DOF Robotic Arm](https://www.adeept.com/).
+
+## 📄 License
+Released under the MIT License. See [LICENSE](LICENSE).
