@@ -21,6 +21,11 @@ This repository provides a simulation-ready URDF model of the Adeept 5-DOF Robot
 - **Simulation Optimized**: Includes simplified collision boxes and realistic inertial properties for Isaac Gym.
 - **Mimic Joint Support**: Pre-configured mimic tags for parallel gripper control.
 
+### Model details
+- **Collision**: 11 boxes fitted around the link meshes: one each for `link1`, `link4` and `link5`, and two each for `link2`, `link3` and the two gripper fingers. The gear and shaft of each finger have no collision shape.
+- **Inertial**: the centre of mass and inertia tensor of every link are computed from its mesh at uniform density and scaled to the link mass. The masses (0.82 kg in total) are estimates, not measurements.
+- **Gripper**: `joint_gripper_right` mimics `joint_gripper_left` with a multiplier of -1, so the two fingers move as mirror images. A positive `joint_gripper_left` angle closes the gripper.
+
 ## 📥 Loading the Model
 
 Clone the repository first:
@@ -32,6 +37,8 @@ git clone https://github.com/naldori/adeept-arm-urdf.git
 The URDF refers to its meshes as `package://meshes/<name>.stl`, and the files are in `resources/meshes/`, so `resources/` is the root directory a loader needs. Units are metres; no scale factor is needed.
 
 The model has six revolute joints: `joint1` to `joint4` for the arm, and `joint_gripper_left` and `joint_gripper_right` for the two fingers. The base link is `link1`.
+
+Loaders that support `<mimic>`, such as yourdfpy, drive the gripper through `joint_gripper_left` alone. Isaac Gym and PyBullet do not apply the tag and keep all six joints independent, so set `joint_gripper_right` to the negative of `joint_gripper_left` yourself.
 
 ### Isaac Gym
 
